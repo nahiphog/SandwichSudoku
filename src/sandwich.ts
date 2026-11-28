@@ -122,9 +122,12 @@ function digPuzzle(logicalOnly: boolean, rotational: boolean, digClues: boolean 
   return {grid, clues, fullyDug, rating, solution: solution.values};
 }
 
-/** Simulation uses unrestricted single-given digging with selectable order and no logical rating. */
-export function generateSimulationPuzzle(clueType: ClueType = 'sandwich', gridFirst = false) {
-  const {grid, clues, fullyDug} = digPuzzle(false, false, 'single', undefined, clueType, gridFirst);
+/** Simulation checks logical solvability only when requested, without a final rating pass. */
+export function generateSimulationPuzzle(clueType: ClueType = 'sandwich', gridFirst = false,
+  {logicalOnly = false, rotational = false, digClues = 'single'}: {
+    logicalOnly?: boolean; rotational?: boolean; digClues?: SumDigMode;
+  } = {}) {
+  const {grid, clues, fullyDug} = digPuzzle(logicalOnly, rotational, digClues, undefined, clueType, gridFirst);
   return {grid, clues, fullyDug};
 }
 

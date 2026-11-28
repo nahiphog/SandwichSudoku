@@ -1,6 +1,19 @@
 import {afterEach, beforeEach, expect, it, vi} from 'vitest';
 import {countGivens, decodeSimulationPuzzle, DEFAULT_TRIALS, TRIAL_OPTIONS} from '../src/simulation-data';
-import {generateSimulationPuzzle, solveExact, validate} from '../src/sandwich';
+import {generateSimulationPuzzle, rateLogicalPuzzle, solveExact, validate} from '../src/sandwich';
+
+it('honors logical solving, rotational symmetry, and retaining outside clues', () => {
+  const {grid, clues} = generateSimulationPuzzle('edge-difference', true, {
+    logicalOnly: true, rotational: true, digClues: 'none',
+  });
+  const mask = Array.from(grid.values, Boolean);
+  expect(mask).toEqual([...mask].reverse());
+  expect(clues).not.toContain(null);
+  expect(rateLogicalPuzzle(grid, clues, 'edge-difference')).not.toBeNull();
+  const exact = solveExact(grid, clues, 100000, 'edge-difference');
+  expect(exact.exhausted).toBe(false);
+  expect(exact.solutions).toHaveLength(1);
+}, 60000);
 
 beforeEach(() => {
   let state = 12345;
