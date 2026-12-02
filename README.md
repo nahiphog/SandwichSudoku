@@ -18,7 +18,7 @@ Generate creates a completely filled valid Sudoku and displays nine column sums
 above the grid and nine row sums to its left. Each sum excludes the 1 and 9.
 Click a cell and type, use the keypad, or edit any outside clue. Blank clues are
 absent constraints; zero clues require adjacent 1 and 9. Clear digits retains
-the clues; Blank grid clears both. JSON import/export saves constructions.
+the clues; Blank grid clears both. JSON import/export saves constructions. Import automatically checks uniqueness and shows a solution walkthrough only when exactly one solution is confirmed. The walkthrough includes logical deductions and, if they stall, a clearly labelled exact-search completion.
 
 Choose **Edge difference** in the puzzle type toggle above the grid to use
 absolute endpoint differences instead of sandwich sums. Left clues compare

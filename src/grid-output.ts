@@ -10,14 +10,14 @@ export function mountWalkthrough(panel: HTMLElement, puzzle: Grid, clues: Clues,
   ringCounts.className = 'walkthrough-ring-counts';
   board.after(ringCounts);
   const [previous, next, finish] = Array.from(panel.querySelectorAll('button'));
-  const end = moves.length || (solution ? 1 : 0);
+  const end = moves.length + (solution ? 1 : 0);
   let step = 0;
   function render() {
     const grid = cloneGrid(puzzle);
     for (const move of moves.slice(0, Math.max(0, step - 1))) applyMove(grid, move);
     const before = cloneGrid(grid);
     if (step && moves[step - 1]) applyMove(grid, moves[step - 1]);
-    if (step && solution) grid.values.set(solution);
+    if (solution && step === end) grid.values.set(solution);
     const move = moves[step - 1];
     const isRing = move?.name === 'Phistomefel Ring';
     ringCounts.hidden = !isRing;
@@ -46,7 +46,7 @@ export function mountWalkthrough(panel: HTMLElement, puzzle: Grid, clues: Clues,
     description.textContent = move
       ? `Step ${step} of ${end} · ${move.name}. ${move.description}`
       : step ? 'Exact search completed the grid.'
-      : solution ? 'The logical solver stalled. Show solution to see the verified completion.' : `Starting grid · ${end} steps`;
+      : solution ? `Starting grid · ${moves.length} logical steps, followed by an exact-search completion.` : `Starting grid · ${end} steps`;
     board.replaceChildren();
     for (let r = -1; r < (fourSided(clueType) ? 10 : 9); r++) {
       for (let c = -1; c < (fourSided(clueType) ? 10 : 9); c++) {

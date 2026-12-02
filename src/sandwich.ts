@@ -356,6 +356,21 @@ export function solveExact(start:Grid, clues:Clues, budget=100000, clueType: Clu
   validate(start,clues,clueType);search(start);return {solutions,exhausted};
 }
 
+/** Only confirmed unique puzzles receive a solution walkthrough. */
+export function solveWithWalkthrough(start: Grid, clues: Clues, clueType: ClueType = 'sandwich', budget = 100000) {
+  const result = solveExact(start, clues, budget, clueType);
+  if (result.exhausted || result.solutions.length !== 1) return {...result, walkthrough: null};
+  const working = cloneGrid(start);
+  const moves: Move[] = [];
+  while (!isSolved(working)) {
+    const move = nextMove(working, clues, clueType);
+    if (!move) break;
+    moves.push(move);
+    applyMove(working, move);
+  }
+  return {...result, walkthrough: {moves, solution: isSolved(working) ? undefined : result.solutions[0].values}};
+}
+
 export function buildCustomPuzzle(cells: number[], sums: number[], clueType: ClueType = 'sandwich') {
   if (!sums.length) throw new Error('Highlight at least one outside clue.');
   for (let attempt = 0; attempt < 100; attempt++) {
