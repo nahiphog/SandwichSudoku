@@ -4,7 +4,7 @@ import {generateSimulationPuzzle, rateLogicalPuzzle, solveExact, validate} from 
 
 it('honors logical solving, rotational symmetry, and retaining outside clues', () => {
   const {grid, clues} = generateSimulationPuzzle('edge-difference', true, {
-    logicalOnly: true, rotational: true, digClues: 'none',
+    logicalOnly: true, cellDigMode: 'rotational', digClues: 'none',
   });
   const mask = Array.from(grid.values, Boolean);
   expect(mask).toEqual([...mask].reverse());
@@ -42,7 +42,7 @@ it('retains every clue position and zero during compact puzzle storage', () => {
 
 it.each(['sandwich', 'edge-difference', 'skyscraper', 'x-sums', 'sum-before-nine'] as const)(
   'generates unique, dug simulation puzzles without requiring symmetry (%s)', clueType => {
-    const {grid, clues} = generateSimulationPuzzle(clueType);
+    const {grid, clues} = generateSimulationPuzzle(clueType, false, {cellDigMode: 'single'});
     expect(grid.values).toContain(0);
     expect(clues).toContain(null);
     const mask = Array.from(grid.values, Boolean);

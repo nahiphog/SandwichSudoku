@@ -60,7 +60,7 @@ give a 50/65 chance of selecting a grid digit. Selecting a paired position tests
 both partners together; each partner has its own ticket, so a pair is never
 counted as a single given. **Dig grid cells first** is off by default. Turn it on
 to attempt every allowed grid-cell removal before drawing only from outside clues.
-Rotational symmetry and mirrored outside pairs still apply in either order. Protected positions and previously tested groups are
+The Cell digging dropdown offers single-cell removals, rotational pairs (the default), or reflectional pairs across the main diagonal. Rotational pairs map (row, column) to (10 - row, 10 - column); reflectional pairs map to (column, row). Paired modes retain cells with no distinct partner: the center for rotation and the main diagonal for reflection. The selected cell mode and mirrored outside pairs apply in either order. Protected positions and previously tested groups are
 skipped if drawn; they remain in the current-given counts. When outside digging
 is disabled, only grid digits enter the draw. Every allowed removal group is
 tested once, and removals must preserve uniqueness and the chosen logical setting.
@@ -97,7 +97,7 @@ off-device. Google Fonts is optional; local font fallbacks are provided.
 Total trials offers 1, 10, 100, 1,000, 10,000, 100,000, and 1,000,000 (default).
 The display limit ranges from 1 to 60 total givens (default 60), counting grid
 digits and every outside clue, including zero. Each trial uses unrestricted
-logical/brute-force digging, no rotational symmetry, single outside-clue
+logical/brute-force digging, rotationally symmetric cell pairs by default, single outside-clue
 removals, and mixed grid/outside selection by default. Enable **Dig the cells
 inside the grid first** to finish grid digging before attempting outside clues.
 Logical rating is skipped.

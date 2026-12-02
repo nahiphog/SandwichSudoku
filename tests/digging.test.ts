@@ -35,3 +35,22 @@ it('recounts current givens after removals and respects disabled outside digging
   expect(pickDigGiven(values, clues, false, () => 0.99)).toEqual({kind: 'digits', index: 2});
   expect(pickDigGiven([0], [null], true)).toBeNull();
 });
+
+import {cellDigGroups} from '../src/digging';
+
+it('allows every cell in single mode and only distinct partners in paired modes', () => {
+  expect(cellDigGroups('single')).toEqual(Array.from({length: 81}, (_, i) => [i]));
+  const rotational = cellDigGroups('rotational');
+  expect(rotational).toHaveLength(40);
+  expect(rotational.flat()).not.toContain(40);
+  for (const [a, b] of rotational) expect(a + b).toBe(80);
+  const reflectional = cellDigGroups('reflectional');
+  expect(reflectional).toHaveLength(36);
+  expect(new Set(reflectional.flat()).size).toBe(72);
+  expect(reflectional).toContainEqual([11, 19]); // R2C3 and R3C2
+  for (const [a, b] of reflectional) {
+    expect(Math.floor(a / 9)).toBe(b % 9);
+    expect(a % 9).toBe(Math.floor(b / 9));
+    expect(a).not.toBe(b);
+  }
+});

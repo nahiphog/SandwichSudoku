@@ -39,3 +39,4 @@ body[data-page=generate] .intro{margin-bottom:20px}
 
 /* Keep the board width stable when generation results add a page scrollbar. */
 html{scrollbar-gutter:stable}
+.generation-actions #cell-dig-mode{width:340px;max-width:100%}

@@ -16,7 +16,7 @@ import {TECHS} from '../src/vendor/engine/ratings';
 it.each(['sandwich', 'edge-difference', 'skyscraper', 'x-sums', 'sum-before-nine'] as const)(
   'optionally finishes grid digging before outside pairs (%s)', clueType => {
     const order: string[] = [];
-    const {grid, clues} = generatePuzzle(true, true, 'pairs', (_, __, phase) => {
+    const {grid, clues} = generatePuzzle(true, 'rotational', 'pairs', (_, __, phase) => {
       if (phase === 'digits' || phase === 'clues') order.push(phase);
     }, clueType, true);
     expect(order).toContain('digits');
@@ -37,7 +37,7 @@ it.each(['sandwich', 'edge-difference', 'skyscraper', 'x-sums', 'sum-before-nine
   let digits = 0;
   let outside = 0;
   const removalOrder: string[] = [];
-  const result = generatePuzzle(true, true, 'single', (values, clues, phase) => {
+  const result = generatePuzzle(true, 'rotational', 'single', (values, clues, phase) => {
     if (phase === 'start') starts++;
     if (phase !== 'digits' && phase !== 'clues') return;
     removalOrder.push(phase);
@@ -60,7 +60,7 @@ it.each(['sandwich', 'edge-difference', 'skyscraper', 'x-sums', 'sum-before-nine
 }, 60000);
 
 it('generates a unique logical edge difference puzzle with paired clue digging', () => {
-  const {grid, clues, rating} = generatePuzzle(true, true, 'pairs', undefined, 'edge-difference');
+  const {grid, clues, rating} = generatePuzzle(true, 'rotational', 'pairs', undefined, 'edge-difference');
   expect(grid.values).toContain(0);
   expect(rating).not.toBeNull();
   const result = solveExact(grid, clues, 100000, 'edge-difference');
@@ -98,7 +98,7 @@ it('certifies and scores a generated puzzle without filling the returned grid', 
 
 it('keeps at least one sandwich clue and preserves uniqueness when digging sums', () => {
   let digitUpdates = 0;
-  const {grid, clues} = generatePuzzle(false, true, true, (_, __, phase) => {
+  const {grid, clues} = generatePuzzle(false, 'rotational', true, (_, __, phase) => {
     if (phase === 'digits') digitUpdates++;
   });
   expect(digitUpdates).toBeGreaterThan(0);
@@ -109,7 +109,7 @@ it('keeps at least one sandwich clue and preserves uniqueness when digging sums'
 }, 60000);
 
 it('removes outside clues in matching row and column pairs', () => {
-  const {clues} = generatePuzzle(false, true, 'pairs');
+  const {clues} = generatePuzzle(false, 'rotational', 'pairs');
   for (let index = 0; index < 9; index++) {
     expect(clues[index] === null).toBe(clues[8 - index] === null);
     expect(clues[9 + index] === null).toBe(clues[17 - index] === null);
@@ -119,7 +119,7 @@ it('removes outside clues in matching row and column pairs', () => {
 it.each(['sandwich', 'edge-difference', 'skyscraper', 'x-sums', 'sum-before-nine'] as const)('digs %s clues in mirrored pairs within every side', clueType => {
   let previous: (number | null)[] = [];
   let removals = 0;
-  const {grid, clues, rating} = generatePuzzle(true, true, 'pairs', (_, current, phase) => {
+  const {grid, clues, rating} = generatePuzzle(true, 'rotational', 'pairs', (_, current, phase) => {
     if (phase === 'clues') {
       const removed = current.flatMap((clue, i) => clue === null && previous[i] !== null ? [i] : []);
       expect(removed).toHaveLength(2);
@@ -141,4 +141,26 @@ it.each(['sandwich', 'edge-difference', 'skyscraper', 'x-sums', 'sum-before-nine
   const result = solveExact(grid, clues, 100000, clueType);
   expect(result.exhausted).toBe(false);
   expect(result.solutions).toHaveLength(1);
+}, 60000);
+
+it.each([false, true])('digs reflected pairs together and preserves uniqueness (grid first: %s)', gridFirst => {
+  let previous: number[] = [];
+  let removals = 0;
+  const {grid, clues} = generatePuzzle(false, 'reflectional', 'none', (values, _, phase) => {
+    if (phase === 'digits') {
+      const removed = previous.flatMap((value, cell) => value && !values[cell] ? [cell] : []);
+      expect(removed).toHaveLength(2);
+      expect(removed[1]).toBe((removed[0] % 9) * 9 + Math.floor(removed[0] / 9));
+      removals++;
+    }
+    previous = [...values];
+  }, 'sandwich', gridFirst);
+  expect(removals).toBeGreaterThan(0);
+  for (let row = 0; row < 9; row++) {
+    expect(grid.values[row * 10]).not.toBe(0);
+    for (let col = 0; col < 9; col++) expect(Boolean(grid.values[row * 9 + col])).toBe(Boolean(grid.values[col * 9 + row]));
+  }
+  const exact = solveExact(grid, clues);
+  expect(exact.exhausted).toBe(false);
+  expect(exact.solutions).toHaveLength(1);
 }, 60000);

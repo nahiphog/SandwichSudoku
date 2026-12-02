@@ -4,13 +4,14 @@ import {generateSimulationPuzzle} from '../src/sandwich';
 vi.mock('../src/sandwich', () => ({generateSimulationPuzzle: vi.fn()}));
 afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks(); vi.resetModules(); });
 
-it.each(['none', 'single', 'pairs'] as const)('forwards selected generation options for every trial (%s)', async digClues => {
+it.each(['single', 'rotational', 'reflectional'] as const)('forwards selected cell digging mode for every trial (%s)', async cellDigMode => {
+  const digClues = 'pairs';
   const worker = {onmessage: undefined as undefined | ((event: {data: object}) => void), postMessage: vi.fn()};
   vi.stubGlobal('self', worker);
   vi.mocked(generateSimulationPuzzle).mockReturnValue({grid: {values: new Uint8Array([1])} as never, clues: [1], fullyDug: true});
   await import('../src/simulation-worker');
-  worker.onmessage!({data: {trials: 2, maxGivens: 60, clueType: 'sandwich', gridFirst: true, logicalOnly: true, rotational: true, digClues}});
-  for (const trial of [1, 2]) expect(generateSimulationPuzzle).toHaveBeenNthCalledWith(trial, 'sandwich', true, {logicalOnly: true, rotational: true, digClues});
+  worker.onmessage!({data: {trials: 2, maxGivens: 60, clueType: 'sandwich', gridFirst: true, logicalOnly: true, cellDigMode, digClues}});
+  for (const trial of [1, 2]) expect(generateSimulationPuzzle).toHaveBeenNthCalledWith(trial, 'sandwich', true, {logicalOnly: true, cellDigMode, digClues});
 });
 
 it.each([false, true])('forwards grid-first=%s and transfers only grids meeting the threshold', async gridFirst => {
@@ -24,7 +25,7 @@ it.each([false, true])('forwards grid-first=%s and transfers only grids meeting 
     .mockReturnValueOnce({grid: {values: new Uint8Array([1, 2, 3])} as never, clues: [0, null], fullyDug: false});
   await import('../src/simulation-worker');
   worker.onmessage!({data: {trials: 2, maxGivens: 3, clueType: 'sum-before-nine', gridFirst}});
-  expect(generateSimulationPuzzle).toHaveBeenNthCalledWith(1, 'sum-before-nine', gridFirst, {logicalOnly: false, rotational: false, digClues: 'single'});
+  expect(generateSimulationPuzzle).toHaveBeenNthCalledWith(1, 'sum-before-nine', gridFirst, {logicalOnly: false, cellDigMode: 'rotational', digClues: 'single'});
   expect(worker.postMessage).toHaveBeenCalledTimes(2);
   const [first, second] = worker.postMessage.mock.calls.map(call => call[0]);
   expect(first).toMatchObject({trial: 1, givens: 3, puzzle: {values: '120', clues: '0,'}});

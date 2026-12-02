@@ -1,4 +1,4 @@
-import {pickDigGiven} from './digging';
+import {cellDigGroups, pickDigGiven, type CellDigMode} from './digging';
 import { type Grid, UNITS, bit, digitsOf, cloneGrid, gridFromValues, isBroken, isSolved, setValue } from './vendor/engine/board';
 import { findNextStep, applyStep } from './vendor/engine/humanSolver';
 import { TECHS } from './vendor/engine/ratings';
@@ -63,13 +63,11 @@ export function generate(): Grid {
 /** Keep each removal only when exact search proves the remaining puzzle unique. */
 export type SumDigMode = "none" | "single" | "pairs";
 type DigProgress = (values: number[], clues: Clues, phase: "start" | "digits" | "clues" | "rating") => void;
-function digPuzzle(logicalOnly: boolean, rotational: boolean, digClues: boolean | SumDigMode, progress?: DigProgress, clueType: ClueType = 'sandwich', gridFirst = false) {
+function digPuzzle(logicalOnly: boolean, cellDigMode: CellDigMode, digClues: boolean | SumDigMode, progress?: DigProgress, clueType: ClueType = 'sandwich', gridFirst = false) {
   const solution = generate();
   const clues = cluesFor(solution.values, clueType);
   const values = Array.from(solution.values);
-  const digitGroups = rotational
-    ? Array.from({length: 40}, (_, cell) => [cell, 80 - cell])
-    : Array.from(values.keys(), cell => [cell]);
+  const digitGroups = cellDigGroups(cellDigMode);
   progress?.(values, clues, "start");
   let fullyDug = true;
   let rating = logicalOnly ? rateLogicalPuzzle(solution, clues, clueType) : null;
@@ -124,10 +122,10 @@ function digPuzzle(logicalOnly: boolean, rotational: boolean, digClues: boolean 
 
 /** Simulation checks logical solvability only when requested, without a final rating pass. */
 export function generateSimulationPuzzle(clueType: ClueType = 'sandwich', gridFirst = false,
-  {logicalOnly = false, rotational = false, digClues = 'single'}: {
-    logicalOnly?: boolean; rotational?: boolean; digClues?: SumDigMode;
+  {logicalOnly = false, cellDigMode = 'rotational', digClues = 'single'}: {
+    logicalOnly?: boolean; cellDigMode?: CellDigMode; digClues?: SumDigMode;
   } = {}) {
-  const {grid, clues, fullyDug} = digPuzzle(logicalOnly, rotational, digClues, undefined, clueType, gridFirst);
+  const {grid, clues, fullyDug} = digPuzzle(logicalOnly, cellDigMode, digClues, undefined, clueType, gridFirst);
   return {grid, clues, fullyDug};
 }
 
@@ -151,8 +149,8 @@ export function rateLogicalPuzzle(input: Grid, clues: Clues, clueType: ClueType 
   return {score, techniques: sortedTechniques, moves};
 }
 
-export function generatePuzzle(logicalOnly = false, rotational = true, digClues: boolean | SumDigMode = false, progress?: DigProgress, clueType: ClueType = 'sandwich', gridFirst = false) {
-  const puzzle = digPuzzle(logicalOnly, rotational, digClues, progress, clueType, gridFirst);
+export function generatePuzzle(logicalOnly = false, cellDigMode: CellDigMode = 'rotational', digClues: boolean | SumDigMode = false, progress?: DigProgress, clueType: ClueType = 'sandwich', gridFirst = false) {
+  const puzzle = digPuzzle(logicalOnly, cellDigMode, digClues, progress, clueType, gridFirst);
   progress?.(Array.from(puzzle.grid.values), puzzle.clues, "rating");
   const rating = puzzle.rating ?? rateLogicalPuzzle(puzzle.grid, puzzle.clues, clueType);
   return {...puzzle, rating, solution: rating ? null : puzzle.solution};
