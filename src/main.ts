@@ -83,12 +83,57 @@ function render(){
   el('history').replaceChildren(...history.map(m=>{const li=document.createElement('li');li.textContent=`${m.name} (+${m.score}) — ${m.description}`;return li}));
   el('hint-detail').replaceChildren();if(pending){const p=document.createElement('p');p.textContent=`${pending.name} (+${pending.score}): ${pending.description}`;const b=document.createElement('button');b.textContent='Apply this step';b.className='primary';b.onclick=()=>{const move=pending!;save();applyMove(grid,move);history.push(move);score+=move.score;render();status(isSolved(grid)?'Grid filled. Use Solve & check uniqueness to verify.':'Step applied. Find the next deduction when ready.');};el('hint-detail').append(p,b)}
 }
+function appendTechniqueTable(report: HTMLElement, moves: Move[], walkthrough: ReturnType<typeof mountWalkthrough>, exactCompletion = false) {
+  const groups = new Map<string, {score: number; steps: number[]}>();
+  moves.forEach((move, index) => {
+    const group = groups.get(move.name) ?? {score: move.score, steps: []};
+    group.steps.push(index + 1);
+    groups.set(move.name, group);
+  });
+  const entries = [...groups].sort(([a, x], [b, y]) => x.score - y.score || a.localeCompare(b));
+  if (exactCompletion) entries.push(['Exact search completion', {score: 0, steps: [moves.length + 1]}]);
+  const table = document.createElement('table');
+  table.className = 'difficulty-techniques';
+  table.innerHTML = '<thead><tr><th scope="col">Technique</th><th scope="col">Steps</th></tr></thead>';
+  const body = table.createTBody();
+  for (const [name, group] of entries) {
+    const row = body.insertRow();
+    const technique = document.createElement('th');
+    technique.scope = 'row';
+    technique.textContent = name;
+    row.append(technique);
+    const steps = row.insertCell();
+    group.steps.forEach((step, index) => {
+      const link = document.createElement('button');
+      link.className = 'technique-step-link';
+      link.dataset.walkthroughStep = String(step);
+      link.textContent = String(step);
+      link.setAttribute('aria-label', `${name}, instance ${index + 1}, step ${step}`);
+      link.title = `Jump to step ${step}`;
+      link.onclick = () => walkthrough.goToStep(step);
+      steps.append(' ', link);
+    });
+  }
+  if (!entries.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = 2;
+    cell.textContent = 'The imported grid is already complete; no solving steps are needed.';
+  }
+  report.append(table);
+}
+
 function run(action:'hint'|'solve'){
   const startingGrid = cloneGrid(grid);
   stop();pending=null;render();status(action==='hint'?'Looking for a logical deduction…':'Searching for solutions that satisfy every outside clue…');
   el<HTMLButtonElement>('hint').disabled=true;el<HTMLButtonElement>('solve').disabled=true;el('cancel').hidden=false;
   worker=new Worker(new URL('./worker.ts',import.meta.url),{type:'module'});
-  worker.onmessage=({data})=>{stop();if(data.error){status(data.error);return}if(action==='hint'){pending=data.result;render();status(pending?'A deduction is ready. Highlighted cells will change when you apply it.':isSolved(grid)?'This completed grid satisfies all Sudoku and selected clue rules.':'No logical step found. Exact search can check this position.');}else{const {solutions,exhausted,walkthrough}=data.result;if(solutions.length){save();grid=solutions[0];resetRating();render();if(walkthrough)mountWalkthrough(el("walkthrough"),startingGrid,clues,walkthrough.moves,walkthrough.solution,clueType);status(solutions.length>1?'Multiple solutions found. Showing one; add more givens or clues to make the puzzle unique.':exhausted?'One solution found; search limit reached, so uniqueness is unknown.':'Exactly one solution found. All Sudoku and selected clue constraints are satisfied.')}else status(exhausted?'Search limit reached. No conclusion yet; add more givens or clues.':'No solution satisfies this grid and its clues.')}};
+  worker.onmessage=({data})=>{stop();if(data.error){status(data.error);return}if(action==='hint'){pending=data.result;render();status(pending?'A deduction is ready. Highlighted cells will change when you apply it.':isSolved(grid)?'This completed grid satisfies all Sudoku and selected clue rules.':'No logical step found. Exact search can check this position.');}else{const {solutions,exhausted,walkthrough}=data.result;if(solutions.length){save();grid=solutions[0];resetRating();render();if(walkthrough){
+    const navigation = mountWalkthrough(el('walkthrough'),startingGrid,clues,walkthrough.moves,walkthrough.solution,clueType);
+    const report = el('generation-rating');
+    report.replaceChildren();
+    appendTechniqueTable(report, walkthrough.moves, navigation, Boolean(walkthrough.solution));
+    report.hidden = false;
+  }status(solutions.length>1?'Multiple solutions found. Showing one; add more givens or clues to make the puzzle unique.':exhausted?'One solution found; search limit reached, so uniqueness is unknown.':'Exactly one solution found. All Sudoku and selected clue constraints are satisfied.')}else status(exhausted?'Search limit reached. No conclusion yet; add more givens or clues.':'No solution satisfies this grid and its clues.')}};
   worker.onerror=()=>{stop();status('Calculation failed. Your puzzle is unchanged; please try again.')};worker.postMessage({action,grid,clues,clueType});
 }
 el('generate-puzzle').onclick = () => {
@@ -148,34 +193,7 @@ el('generate-puzzle').onclick = () => {
       };
       report.append(explanation, fallback);
     }
-    if (rating) {
-      const table = document.createElement('table');
-      table.className = 'difficulty-techniques';
-      table.innerHTML = '<thead><tr><th scope="col">Technique</th><th scope="col">Steps</th></tr></thead>';
-      const body = table.createTBody();
-      for (const [name] of rating.techniques) {
-        const row = body.insertRow();
-        const technique = document.createElement('th');
-        technique.scope = 'row';
-        technique.textContent = name;
-        row.append(technique);
-        const steps = row.insertCell();
-        const instances = rating.moves
-          .map((move, index) => ({name: move.name, step: index + 1, score: move.score}))
-          .filter(move => move.name === name);
-        instances.forEach(({step}, index) => {
-          const link = document.createElement('button');
-          link.className = 'technique-step-link';
-          link.dataset.walkthroughStep = String(step);
-          link.textContent = String(step);
-          link.setAttribute('aria-label', `${name}, instance ${index + 1}, step ${step}`);
-          link.title = `Jump to step ${step}`;
-          link.onclick = () => walkthrough.goToStep(step);
-          steps.append(' ', link);
-        });
-      }
-      report.append(table);
-    }
+    if (rating) appendTechniqueTable(report, rating.moves, walkthrough);
     status(data.result.fullyDug
       ? 'Fully dug with exactly one solution under your selected settings. No further allowed removal passed the required checks.'
       : 'Exactly one solution. Full digging could not be verified because some removal checks reached the search limit.');
